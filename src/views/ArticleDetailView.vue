@@ -3,8 +3,9 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
-import { ArrowLeft, ArrowRight, Bookmark, ChevronRight, Clock3, Eye, LockKeyhole, MessageCircle, Reply, Send, Trash2, UserRound } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, Bookmark, CalendarDays, Eye, LockKeyhole, MessageCircle, Reply, Search, Send, Trash2, UserRound } from 'lucide-vue-next'
 import { bookmarkApi, commentApi, contentApi } from '../api'
+import SitePromo from '../components/SitePromo.vue'
 import { auth } from '../stores/auth'
 import { formatDate, formatDateTime, formatNumber, isTrue } from '../utils/format'
 import { applyArticleSeo, setPageSeo } from '../utils/seo'
@@ -33,6 +34,12 @@ const commentText = ref('')
 const commentSubmitting = ref(false)
 const commentError = ref('')
 const replyingTo = ref(null)
+const sidebarKeyword = ref('')
+
+function searchFromSidebar() {
+  const value = sidebarKeyword.value.trim()
+  router.push(value ? { path: '/articles', query: { keyword: value } } : { path: '/articles' })
+}
 
 function commentAuthor(comment) {
   return comment.user?.nickname || '读者'
@@ -211,17 +218,19 @@ onMounted(load)
 
       <article class="article-detail">
         <header class="detail-header">
-          <div class="detail-badges">
-            <span v-if="detail.accessLevel === 'MEMBER'" class="badge warm"><LockKeyhole :size="12" /> 会员专享</span>
-            <span v-else class="badge">公开文章</span>
-          </div>
           <h1>{{ detail.article.title }}</h1>
-          <p v-if="detail.article.summary" class="detail-summary">{{ detail.article.summary }}</p>
           <div class="detail-meta">
-            <span>{{ formatDate(detail.article.publishedAt) }}</span>
-            <span><Clock3 :size="14" /> {{ detail.article.readingMinutes || '0' }} 分钟阅读</span>
-            <span><Eye :size="14" /> {{ formatNumber(detail.article.viewCount) }} 次阅读</span>
-            <span><MessageCircle :size="14" /> {{ detail.commentCount || '0' }} 条评论</span>
+            <span><CalendarDays :size="15" /> {{ formatDate(detail.article.publishedAt) }}</span>
+            <span><UserRound :size="15" /> 吴哥博客</span>
+            <RouterLink
+              v-if="detail.article.category?.slug"
+              :to="{ path: '/articles', query: { categorySlug: detail.article.category.slug } }"
+              class="detail-meta-category"
+            >
+              {{ detail.article.category.name }}
+            </RouterLink>
+            <span v-if="detail.accessLevel === 'MEMBER'" class="detail-meta-member"><LockKeyhole :size="14" /> 会员专享</span>
+            <span class="detail-meta-views"><Eye :size="15" /> {{ formatNumber(detail.article.viewCount) }} 次阅读</span>
           </div>
         </header>
 
@@ -242,6 +251,8 @@ onMounted(load)
 
         <div v-else class="markdown-body" v-html="markdownHtml"></div>
         <p v-if="!isTrue(detail.locked) && !detail.contentMarkdown" class="empty-content">这篇文章的正文暂时为空。</p>
+
+        <SitePromo />
 
         <footer class="detail-footer">
           <div class="detail-tags">
@@ -276,6 +287,22 @@ onMounted(load)
           </RouterLink>
         </nav>
       </article>
+
+      <aside class="detail-aside" aria-label="文章侧栏">
+        <form class="detail-search" @submit.prevent="searchFromSidebar">
+          <div class="detail-search-field">
+            <Search :size="17" />
+            <input v-model="sidebarKeyword" type="search" placeholder="搜索文章" aria-label="搜索文章" />
+          </div>
+          <button class="btn btn-primary btn-sm" type="submit">搜索</button>
+        </form>
+        <section class="detail-aside-card">
+          <span class="eyebrow">WUGE'S NOTES</span>
+          <h2>吴哥博客</h2>
+          <p>记录 AI 工具、编程开发和真实成长经验，分享可复用的方法。</p>
+          <RouterLink to="/articles" class="detail-aside-link">浏览全部文章 <ArrowRight :size="14" /></RouterLink>
+        </section>
+      </aside>
 
       <section class="comments-section">
         <div class="section-heading">
@@ -349,12 +376,22 @@ onMounted(load)
 
 <style scoped>
 .detail-page {
-  max-width: 960px;
+  width: min(1180px, calc(100% - 44px));
+  max-width: 1180px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 292px;
+  column-gap: 20px;
+  align-items: start;
+}
+.detail-page > .detail-loading,
+.detail-page > .state {
+  grid-column: 1 / -1;
 }
 .detail-loading {
   padding-top: 5px;
 }
 .detail-nav {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -378,49 +415,139 @@ onMounted(load)
   color: var(--accent-dark);
   font-weight: 650;
 }
-.detail-header {
-  max-width: 810px;
-  margin-bottom: 31px;
+.article-detail {
+  grid-column: 1;
+  min-width: 0;
+  padding: 46px 52px 38px;
+  border: 1px solid #e8ebee;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 4px 18px rgba(31, 35, 41, 0.035);
 }
-.detail-badges {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
+.detail-header {
+  margin-bottom: 28px;
 }
 .detail-header h1 {
-  margin: 0 0 17px;
-  font-family: var(--serif);
-  font-size: clamp(33px, 5vw, 52px);
-  line-height: 1.32;
-  letter-spacing: -0.01em;
-}
-.detail-summary {
-  max-width: 720px;
-  margin: 0 0 22px;
-  color: var(--ink-soft);
-  font-size: 16px;
-  line-height: 1.85;
+  margin: 0 0 20px;
+  color: #20242a;
+  font-family: var(--sans);
+  font-size: clamp(31px, 4.2vw, 48px);
+  font-weight: 500;
+  line-height: 1.43;
+  letter-spacing: -0.02em;
 }
 .detail-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
-  color: var(--muted);
-  font-size: 12px;
+  gap: 16px;
+  color: #9097a0;
+  font-size: 13px;
 }
-.detail-meta span {
+.detail-meta > span {
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
+.detail-meta-category {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 4px;
+  background: #f1f3f5;
+  color: #8b9198;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.detail-meta-category:hover {
+  color: #4d5963;
+  background: #e9edef;
+}
+.detail-meta-member {
+  color: var(--accent-dark);
+}
+.detail-meta-views {
+  margin-left: auto;
+}
 .detail-cover {
   display: block;
   width: 100%;
-  max-height: 500px;
+  max-height: 520px;
   object-fit: cover;
-  border-radius: 18px;
-  margin-bottom: 38px;
+  border-radius: 5px;
+  margin-bottom: 32px;
+}
+.detail-aside {
+  grid-column: 2;
+  grid-row: 2;
+  position: sticky;
+  top: 88px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.detail-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid #e8ebee;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.detail-search-field {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #e2e6ea;
+  border-radius: 8px;
+  color: #99a0a8;
+  background: #fbfcfd;
+}
+.detail-search-field input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13px;
+}
+.detail-aside-card {
+  padding: 21px 20px 19px;
+  border: 1px solid #e8ebee;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.detail-aside-card .eyebrow {
+  margin-bottom: 8px;
+  font-size: 10px;
+}
+.detail-aside-card h2 {
+  margin: 0 0 9px;
+  font-family: var(--sans);
+  font-size: 20px;
+  font-weight: 600;
+}
+.detail-aside-card p {
+  margin: 0 0 15px;
+  color: #7a8490;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.detail-aside-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 600;
 }
 .locked-panel {
   position: relative;
@@ -472,24 +599,23 @@ onMounted(load)
   color: var(--muted);
 }
 .markdown-body {
-  color: #34443c;
-  font-size: 16px;
-  line-height: 2;
-  letter-spacing: 0.01em;
+  color: #33383f;
+  font-size: 18px;
+  line-height: 1.95;
+  letter-spacing: 0;
   overflow-wrap: anywhere;
 }
 .markdown-body :deep(h1),
 .markdown-body :deep(h2),
 .markdown-body :deep(h3),
 .markdown-body :deep(h4) {
-  color: var(--ink);
-  font-family: var(--serif);
+  color: #20242a;
+  font-family: var(--sans);
+  font-weight: 700;
   line-height: 1.5;
   margin: 1.7em 0 0.65em;
 }
 .markdown-body :deep(h2) {
-  padding-bottom: 9px;
-  border-bottom: 1px solid var(--line);
   font-size: 28px;
 }
 .markdown-body :deep(h3) {
@@ -543,9 +669,11 @@ onMounted(load)
   color: inherit;
 }
 .markdown-body :deep(img) {
-  border-radius: 12px;
+  border-radius: 4px;
   display: block;
   margin: 1.4em auto;
+  max-width: 100%;
+  height: auto;
 }
 .markdown-body :deep(table) {
   width: 100%;
@@ -636,6 +764,8 @@ onMounted(load)
   line-height: 1.5;
 }
 .comments-section {
+  grid-column: 1;
+  min-width: 0;
   margin-top: 64px;
 }
 .comments-section h2 small {
@@ -781,7 +911,39 @@ onMounted(load)
 .comment-actions button.delete:hover {
   color: var(--danger);
 }
+@media (max-width: 980px) {
+  .detail-page {
+    display: block;
+    width: min(960px, calc(100% - 44px));
+  }
+  .detail-aside {
+    display: none;
+  }
+  .article-detail {
+    padding: 38px 40px 32px;
+  }
+}
 @media (max-width: 650px) {
+  .article-detail {
+    padding: 26px 20px 24px;
+    border-radius: 10px;
+  }
+  .detail-header h1 {
+    font-size: 30px;
+    line-height: 1.45;
+  }
+  .detail-meta {
+    gap: 11px;
+  }
+  .detail-meta-views {
+    margin-left: 0;
+  }
+  .detail-cover {
+    margin-bottom: 24px;
+  }
+  .markdown-body {
+    font-size: 16px;
+  }
   .locked-panel {
     padding: 30px 18px 28px;
   }

@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue'
-import { ArrowUpRight, Clock3, Eye, LockKeyhole, MessageCircle } from 'lucide-vue-next'
-import { formatDate, formatNumber, isTrue } from '../utils/format'
+import { CalendarDays, LockKeyhole } from 'lucide-vue-next'
+import { formatDate, isTrue } from '../utils/format'
 
 defineProps({
   article: { type: Object, required: true },
@@ -30,26 +30,10 @@ const coverFailed = ref(false)
     </RouterLink>
 
     <div class="card-body">
-      <div class="card-top">
-        <RouterLink
-          v-if="article.category?.slug"
-          :to="{ path: '/articles', query: { categorySlug: article.category.slug } }"
-          class="card-category"
-        >
-          {{ article.category.name || '未分类' }}
-        </RouterLink>
-        <span v-else class="card-category">未分类</span>
-        <span class="card-date">{{ formatDate(article.publishedAt) }}</span>
-      </div>
       <RouterLink :to="`/articles/${article.slug}`" class="card-title">{{ article.title }}</RouterLink>
-      <p v-if="!compact" class="card-summary">{{ article.summary }}</p>
       <div class="card-meta">
-        <span><Clock3 :size="13" /> {{ article.readingMinutes || '0' }} 分钟</span>
-        <span><Eye :size="13" /> {{ formatNumber(article.viewCount) }}</span>
-        <span><MessageCircle :size="13" /> {{ article.commentCount || '0' }}</span>
-        <RouterLink :to="`/articles/${article.slug}`" class="card-arrow" aria-label="阅读文章">
-          <ArrowUpRight :size="16" />
-        </RouterLink>
+        <CalendarDays :size="14" />
+        <span>{{ formatDate(article.publishedAt) }}</span>
       </div>
     </div>
   </article>
@@ -60,21 +44,19 @@ const coverFailed = ref(false)
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: 1px solid #e8ebee;
-  border-radius: 12px;
+  border: 1px solid #eceff1;
+  border-radius: 8px;
   background: #ffffff;
   overflow: hidden;
-  box-shadow: 0 2px 9px rgba(31, 35, 41, 0.03);
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 .article-card:hover {
-  transform: translateY(-2px);
-  border-color: #d9e0e5;
-  box-shadow: 0 10px 26px rgba(31, 35, 41, 0.08);
+  transform: translateY(-3px);
+  box-shadow: 0 10px 26px rgba(31, 35, 41, 0.075);
 }
 .card-cover {
   position: relative;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
   height: auto;
   display: block;
   overflow: hidden;
@@ -138,82 +120,48 @@ const coverFailed = ref(false)
   color: #fffaf2;
 }
 .card-body {
-  padding: 15px 17px 14px;
+  flex: 1;
+  padding: 19px 20px 17px;
   display: flex;
   flex-direction: column;
-  flex: 1;
-}
-.card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 7px;
-}
-.card-category {
-  color: var(--accent-dark);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0;
-}
-.card-date {
-  color: var(--muted);
-  font-size: 11px;
 }
 .card-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   font-family: var(--sans);
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 600;
-  line-height: 1.55;
+  line-height: 1.6;
   letter-spacing: 0;
+  color: #1d2129;
   transition: color 0.2s;
 }
 .card-title:hover {
   color: var(--green);
 }
-.card-summary {
-  margin: 7px 0 11px;
-  color: var(--ink-soft);
-  font-size: 13px;
-  line-height: 1.65;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
 .card-meta {
   margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid #f0f1f3;
+  padding-top: 16px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 6px;
   font-size: 12px;
-  color: var(--muted);
-}
-.card-meta span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.card-arrow {
-  display: none;
-}
-.card-arrow:hover {
-  background: var(--green);
-  color: #f8f4ea;
+  color: #9aa0a7;
 }
 .compact .card-cover {
-  aspect-ratio: 16 / 9;
-  height: auto;
+  aspect-ratio: 16 / 10;
 }
 .compact .card-title {
   font-size: 16px;
 }
+.compact .card-body {
+  padding: 16px 17px 15px;
+}
 @media (max-width: 600px) {
   .card-cover {
-    aspect-ratio: 16 / 9;
-    height: auto;
+    aspect-ratio: 16 / 10;
   }
   .card-title {
     font-size: 16px;
