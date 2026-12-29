@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /api/admin/
+Disallow: /account
+Disallow: /consultations
+Disallow: /login
+Disallow: /register
+
+Sitemap: https://blogwu.com/sitemap.xml
