@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ChevronDown } from 'lucide-vue-next'
 import AppHeader from './components/AppHeader.vue'
 import AppFooter from './components/AppFooter.vue'
+import SliderCaptcha from './components/SliderCaptcha.vue'
 import { auth, refreshMe } from './stores/auth'
 
 const route = useRoute()
@@ -34,5 +35,6 @@ watch(
       </RouterView>
     </main>
     <AppFooter />
+    <SliderCaptcha />
   </div>
 </template>

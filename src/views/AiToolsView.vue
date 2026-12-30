@@ -59,6 +59,8 @@ const libraryTotal = ref(0)
 const result = ref({ records: [], total: '0', page: '1', pageSize: String(PAGE_SIZE), totalPages: '0' })
 const loading = ref(true)
 const error = ref('')
+const loginRequired = ref(false)
+const loginMessage = ref('')
 const keywordInput = ref('')
 const keyword = ref('')
 const selectedCategorySlug = ref('')
@@ -195,6 +197,8 @@ function applyListSeo() {
 async function loadTools() {
   loading.value = true
   error.value = ''
+  loginRequired.value = false
+  loginMessage.value = ''
   brokenLogos.clear()
   try {
     const data = await aiToolApi.list({
@@ -205,7 +209,12 @@ async function loadTools() {
     })
     result.value = data
   } catch (err) {
-    error.value = err.message
+    if (err.status === 403 && String(err.message || '').includes('登录')) {
+      loginRequired.value = true
+      loginMessage.value = err.message
+    } else {
+      error.value = err.message
+    }
   } finally {
     loading.value = false
     applyListSeo()
@@ -417,6 +426,13 @@ onMounted(loadMeta)
             <div class="skeleton skeleton-line short"></div>
             <div class="skeleton skeleton-foot"></div>
           </div>
+        </div>
+
+        <div v-else-if="loginRequired" class="state surface directory-state">
+          <span class="state-icon"><SearchX :size="22" /></span>
+          <strong>登录后继续查看</strong>
+          <p>{{ loginMessage }}</p>
+          <RouterLink :to="{ path: '/login', query: { redirect: route.fullPath } }" class="btn btn-primary btn-sm">去登录</RouterLink>
         </div>
 
         <div v-else-if="error" class="state surface directory-state">

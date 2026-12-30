@@ -25,6 +25,8 @@ const loading = ref(true)
 const loadingMore = ref(false)
 const error = ref('')
 const moreError = ref('')
+const loginRequired = ref(false)
+const loginMessage = ref('')
 const keyword = ref('')
 const searchInput = ref('')
 const sort = ref('featured')
@@ -73,6 +75,8 @@ async function reload() {
   loading.value = true
   error.value = ''
   moreError.value = ''
+  loginRequired.value = false
+  loginMessage.value = ''
   try {
     result.value = await aiPaintingApi.list(params('1'))
   } catch (err) {
@@ -85,6 +89,9 @@ async function reload() {
 async function init() {
   loading.value = true
   error.value = ''
+  moreError.value = ''
+  loginRequired.value = false
+  loginMessage.value = ''
   try {
     const [metaData, listData] = await Promise.all([aiPaintingApi.meta(), aiPaintingApi.list(params('1'))])
     meta.value = metaData
@@ -146,11 +153,18 @@ async function loadMore() {
   if (loadingMore.value || !hasMore.value) return
   loadingMore.value = true
   moreError.value = ''
+  loginRequired.value = false
+  loginMessage.value = ''
   try {
     const next = await aiPaintingApi.list(params(String(Number(result.value.page || 1) + 1)))
     result.value = { ...next, records: [...result.value.records, ...next.records] }
   } catch (err) {
-    moreError.value = err.message || '加载更多失败'
+    if (err.status === 403 && String(err.message || '').includes('登录')) {
+      loginRequired.value = true
+      loginMessage.value = err.message
+    } else {
+      moreError.value = err.message || '加载更多失败'
+    }
   } finally {
     loadingMore.value = false
   }
@@ -365,12 +379,19 @@ onMounted(() => {
         </div>
 
         <div class="load-more-zone">
-          <p v-if="moreError" class="more-error">{{ moreError }}</p>
-          <button v-if="hasMore" type="button" class="load-more-btn" :disabled="loadingMore" @click="loadMore">
-            <RefreshCw v-if="loadingMore" :size="15" class="spin" />
-            {{ loadingMore ? '正在加载更多…' : '加载更多提示词' }}
-          </button>
-          <p v-else class="end-of-list">已经看到全部 {{ formatNumber(result.total) }} 条提示词了</p>
+          <template v-if="loginRequired">
+            <strong class="login-required-title">登录后继续查看更多提示词</strong>
+            <p class="login-required-text">{{ loginMessage }}</p>
+            <RouterLink :to="{ path: '/login', query: { redirect: route.fullPath } }" class="load-more-btn login-link">去登录后继续</RouterLink>
+          </template>
+          <template v-else>
+            <p v-if="moreError" class="more-error">{{ moreError }}</p>
+            <button v-if="hasMore" type="button" class="load-more-btn" :disabled="loadingMore" @click="loadMore">
+              <RefreshCw v-if="loadingMore" :size="15" class="spin" />
+              {{ loadingMore ? '正在加载更多…' : '加载更多提示词' }}
+            </button>
+            <p v-else class="end-of-list">已经看到全部 {{ formatNumber(result.total) }} 条提示词了</p>
+          </template>
         </div>
       </template>
     </div>
@@ -477,6 +498,9 @@ onMounted(() => {
 .load-more-btn:hover:not(:disabled) { border-color: var(--green); background: #edf6f0; }
 .load-more-btn:disabled { opacity: 0.65; cursor: wait; }
 .more-error { margin: 0; color: var(--danger); font-size: 12px; }
+.login-required-title { color: #315447; font-family: var(--serif); font-size: 18px; }
+.login-required-text { margin: 0; color: #7f9589; font-size: 11.5px; line-height: 1.7; }
+.login-link { text-decoration: none; }
 .end-of-list { margin: 0; color: #96a69e; font-size: 11px; letter-spacing: 0.02em; }
 .spin { animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

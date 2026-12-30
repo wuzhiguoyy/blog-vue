@@ -14,6 +14,8 @@ const categories = ref([])
 const result = ref({ records: [], total: '0', page: '1', pageSize: '9', totalPages: '0' })
 const loading = ref(true)
 const error = ref('')
+const loginRequired = ref(false)
+const loginMessage = ref('')
 const keywordInput = ref('')
 
 const filters = reactive({
@@ -100,6 +102,8 @@ function updateQuery(patch) {
 async function loadArticles() {
   loading.value = true
   error.value = ''
+  loginRequired.value = false
+  loginMessage.value = ''
   try {
     result.value = await contentApi.articles({
       page: typeof route.query.page === 'string' ? route.query.page : '1',
@@ -109,7 +113,12 @@ async function loadArticles() {
       sort: filters.sort,
     })
   } catch (err) {
-    error.value = err.message
+    if (err.status === 403 && String(err.message || '').includes('登录')) {
+      loginRequired.value = true
+      loginMessage.value = err.message
+    } else {
+      error.value = err.message
+    }
   } finally {
     loading.value = false
     applyListSeo()
@@ -221,6 +230,13 @@ onMounted(loadOptions)
 
     <div v-if="loading" class="grid-3 article-grid">
       <div v-for="item in 6" :key="item" class="skeleton" style="height: 390px"></div>
+    </div>
+
+    <div v-else-if="loginRequired" class="state surface">
+      <span class="state-icon"><BookOpen :size="22" /></span>
+      <strong>登录后继续查看</strong>
+      <p>{{ loginMessage }}</p>
+      <RouterLink :to="{ path: '/login', query: { redirect: route.fullPath } }" class="btn btn-primary btn-sm">去登录</RouterLink>
     </div>
 
     <div v-else-if="error" class="state surface">

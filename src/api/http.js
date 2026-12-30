@@ -1,5 +1,7 @@
 import axios from 'axios'
+import { reactive } from 'vue'
 import { createEncryptionContext, decryptResponseEnvelope, encryptJsonBody, isEncryptedEnvelope } from './crypto'
+import { getSecurityHeaders, saveClearance } from '../security/clientFingerprint'
 
 export const TOKEN_KEY = 'wuge_blog_token'
 
@@ -16,7 +18,19 @@ const http = axios.create({
   timeout: 20000,
 })
 
+export const securityChallenge = reactive({
+  visible: false,
+  loading: false,
+  challenge: null,
+  error: '',
+  passed: false,
+})
+
+let challengePromise = null
+
 http.interceptors.request.use(async (config) => {
+  const securityHeaders = await getSecurityHeaders()
+  Object.assign(config.headers, securityHeaders)
   const token = getToken()
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
@@ -35,6 +49,48 @@ http.interceptors.request.use(async (config) => {
   }
   return config
 })
+
+export function requestSecurityChallenge(force = false) {
+  if (challengePromise) return challengePromise
+  if (!force && securityChallenge.visible && securityChallenge.challenge) {
+    return Promise.resolve(securityChallenge.challenge)
+  }
+  securityChallenge.visible = true
+  securityChallenge.passed = false
+  securityChallenge.error = ''
+  if (force || !securityChallenge.challenge) {
+    securityChallenge.loading = true
+    securityChallenge.challenge = null
+  }
+  challengePromise = http.post('/security/challenge')
+    .then((data) => {
+      securityChallenge.challenge = data
+      securityChallenge.loading = false
+      return data
+    })
+    .catch((error) => {
+      securityChallenge.loading = false
+      securityChallenge.error = error.message || '安全验证加载失败'
+      throw error
+    })
+    .finally(() => {
+      challengePromise = null
+    })
+  return challengePromise
+}
+
+export function hideSecurityChallenge() {
+  securityChallenge.visible = false
+  securityChallenge.error = ''
+}
+
+export async function verifySecurityChallenge(answer) {
+  const data = await http.post('/security/challenge/verify', answer)
+  saveClearance(data.token, data.expiresInSeconds)
+  securityChallenge.passed = true
+  securityChallenge.error = ''
+  return data
+}
 
 http.interceptors.response.use(
   async (response) => {
@@ -91,6 +147,11 @@ http.interceptors.response.use(
     const apiError = new Error(message)
     apiError.status = status
     apiError.code = code
+    if (code === 428) {
+      apiError.captchaRequired = true
+      const requestUrl = String(error.config?.url || '')
+      if (!requestUrl.includes('/security/')) requestSecurityChallenge().catch(() => {})
+    }
     return Promise.reject(apiError)
   },
 )
