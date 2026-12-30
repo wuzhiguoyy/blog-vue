@@ -1,5 +1,9 @@
 const SITE_URL = 'https://blogwu.com'
 const DEFAULT_API_ORIGIN = 'https://nebu.nat100.top'
+const SITEMAP_PAGE_SIZE = 50
+const SITEMAP_URLS_PER_FILE = 1000
+const SITEMAP_PAGES_PER_FILE = Math.ceil(SITEMAP_URLS_PER_FILE / SITEMAP_PAGE_SIZE)
+const STATIC_SITEMAP_PAGES = ['/', '/articles', '/categories', '/tags', '/membership']
 
 function bytesToBase64Url(bytes) {
   let binary = ''
@@ -74,25 +78,15 @@ async function decryptEnvelope(envelope, aesKey) {
   return JSON.parse(new TextDecoder().decode(plain))
 }
 
-async function loadPublishedArticles(apiOrigin) {
-  const context = await createEncryptionContext(apiOrigin)
-  const articles = []
-  let page = 1
-  let totalPages = 1
-  while (page <= totalPages && page <= 100) {
-    const response = await fetch(`${apiOrigin}/api/client/articles?page=${page}&pageSize=50`, {
-      headers: { ...context.headers, Accept: 'application/json' },
-    })
-    const body = await response.json()
-    if (body.code !== 200 || !body.data?.encrypted) {
-      throw new Error('文章列表接口返回异常')
-    }
-    const pageData = await decryptEnvelope(body.data, context.aesKey)
-    if (Array.isArray(pageData.records)) articlePush(articles, pageData.records)
-    totalPages = Number(pageData.totalPages) || 1
-    page += 1
+async function fetchArticlePage(apiOrigin, context, page) {
+  const response = await fetch(`${apiOrigin}/api/client/articles?page=${page}&pageSize=${SITEMAP_PAGE_SIZE}`, {
+    headers: { ...context.headers, Accept: 'application/json' },
+  })
+  const body = await response.json()
+  if (body.code !== 200 || !body.data?.encrypted) {
+    throw new Error('文章列表接口返回异常')
   }
-  return articles
+  return decryptEnvelope(body.data, context.aesKey)
 }
 
 function articlePush(target, records) {
@@ -101,19 +95,62 @@ function articlePush(target, records) {
   }
 }
 
-async function buildSitemap(apiOrigin) {
-  const articles = await loadPublishedArticles(apiOrigin)
+function sitemapResponse(xml) {
+  return new Response(xml, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=1800',
+    },
+  })
+}
+
+async function buildSitemapIndex(apiOrigin) {
+  const context = await createEncryptionContext(apiOrigin)
+  const firstPage = await fetchArticlePage(apiOrigin, context, 1)
+  const total = Math.max(0, Number(firstPage.total) || 0)
+  const partCount = Math.max(1, Math.ceil(total / SITEMAP_URLS_PER_FILE))
+  const lines = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ]
+  for (let part = 1; part <= partCount; part += 1) {
+    lines.push('  <sitemap>')
+    lines.push(`    <loc>${escapeXml(`${SITE_URL}/sitemap${part}.xml`)}</loc>`)
+    lines.push('  </sitemap>')
+  }
+  lines.push('</sitemapindex>')
+  lines.push('')
+  return lines.join('\n')
+}
+
+async function buildSitemapPart(apiOrigin, partNumber) {
+  const context = await createEncryptionContext(apiOrigin)
+  const startPage = (partNumber - 1) * SITEMAP_PAGES_PER_FILE + 1
+  const firstPage = await fetchArticlePage(apiOrigin, context, startPage)
+  const total = Math.max(0, Number(firstPage.total) || 0)
+  const partCount = Math.max(1, Math.ceil(total / SITEMAP_URLS_PER_FILE))
+  if (partNumber > partCount) return null
+  const totalPages = Math.max(1, Number(firstPage.totalPages) || Math.ceil(total / SITEMAP_PAGE_SIZE))
+  const endPage = Math.min(totalPages, startPage + SITEMAP_PAGES_PER_FILE - 1)
+  const articles = []
+  if (Array.isArray(firstPage.records)) articlePush(articles, firstPage.records)
+  for (let page = startPage + 1; page <= endPage; page += 1) {
+    const pageData = await fetchArticlePage(apiOrigin, context, page)
+    if (Array.isArray(pageData.records)) articlePush(articles, pageData.records)
+  }
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
   ]
-  const pages = ['/', '/articles', '/categories', '/tags', '/membership']
-  for (let i = 0; i < pages.length; i += 1) {
-    lines.push('  <url>')
-    lines.push(`    <loc>${escapeXml(SITE_URL + pages[i])}</loc>`)
-    lines.push('    <changefreq>weekly</changefreq>')
-    lines.push(`    <priority>${i === 0 ? '1.0' : i === 1 ? '0.9' : i === 4 ? '0.6' : '0.7'}</priority>`)
-    lines.push('  </url>')
+  if (partNumber === 1) {
+    for (let i = 0; i < STATIC_SITEMAP_PAGES.length; i += 1) {
+      lines.push('  <url>')
+      lines.push(`    <loc>${escapeXml(SITE_URL + STATIC_SITEMAP_PAGES[i])}</loc>`)
+      lines.push('    <changefreq>weekly</changefreq>')
+      lines.push(`    <priority>${i === 0 ? '1.0' : i === 1 ? '0.9' : i === 4 ? '0.6' : '0.7'}</priority>`)
+      lines.push('  </url>')
+    }
   }
   for (let i = 0; i < articles.length; i += 1) {
     const article = articles[i]
@@ -154,14 +191,17 @@ export default {
     const apiOrigin = String(env.API_ORIGIN || DEFAULT_API_ORIGIN).replace(/\/$/, '')
     try {
       if (url.pathname === '/sitemap.xml') {
-        const xml = await buildSitemap(apiOrigin)
-        return new Response(xml, {
-          status: 200,
-          headers: {
-            'Content-Type': 'application/xml; charset=utf-8',
-            'Cache-Control': 'public, max-age=1800',
-          },
-        })
+        return sitemapResponse(await buildSitemapIndex(apiOrigin))
+      }
+      const sitemapPartMatch = url.pathname.match(/^\/sitemap(\d+)\.xml$/)
+      if (sitemapPartMatch) {
+        const partNumber = Number(sitemapPartMatch[1])
+        if (!Number.isSafeInteger(partNumber) || partNumber < 1) {
+          return new Response('Not Found', { status: 404 })
+        }
+        const xml = await buildSitemapPart(apiOrigin, partNumber)
+        if (xml === null) return new Response('Not Found', { status: 404 })
+        return sitemapResponse(xml)
       }
       if (url.pathname.startsWith('/api/')) {
         return await proxyToBackend(request, apiOrigin, url)
