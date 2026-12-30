@@ -17,6 +17,7 @@ import {
 } from 'lucide-vue-next'
 import { aiKnowledgeApi } from '../api'
 import AiKnowledgeTree from '../components/AiKnowledgeTree.vue'
+import ImageLightbox from '../components/ImageLightbox.vue'
 import { formatDate, formatNumber } from '../utils/format'
 import { cleanText, setPageSeo } from '../utils/seo'
 
@@ -30,6 +31,10 @@ const article = ref(null)
 const articleLoading = ref(true)
 const articleError = ref('')
 const mobileCatalogOpen = ref(false)
+const imageViewerOpen = ref(false)
+const imageViewerSrc = ref('')
+const imageViewerAlt = ref('')
+const imageViewerSourceWidth = ref(0)
 const activeHeadingId = ref('')
 const readingProgress = ref(0)
 
@@ -65,6 +70,11 @@ const rendered = computed(() => {
     image.setAttribute('loading', 'lazy')
     image.setAttribute('decoding', 'async')
     image.setAttribute('referrerpolicy', 'no-referrer')
+    image.setAttribute('role', 'button')
+    image.setAttribute('tabindex', '0')
+    const alt = (image.getAttribute('alt') || '').trim()
+    image.setAttribute('aria-label', alt ? `点击放大图片：${alt}` : '点击放大图片')
+    if (!image.getAttribute('title')) image.setAttribute('title', '点击放大查看')
   })
   return { html: doc.body.innerHTML, toc }
 })
@@ -227,6 +237,13 @@ function scrollToHeading(id) {
 
 function handleContentClick(event) {
   const target = event.target instanceof Element ? event.target : null
+  const image = target?.closest('.knowledge-article-body img')
+  if (image) {
+    event.preventDefault()
+    event.stopPropagation()
+    openImageViewer(image)
+    return
+  }
   const link = target?.closest('a')
   if (!link) return
   const href = link.getAttribute('href') || ''
@@ -237,6 +254,28 @@ function handleContentClick(event) {
   }
 }
 
+function handleContentKeydown(event) {
+  if (event.key !== 'Enter' && event.key !== ' ') return
+  const target = event.target
+  if (!(target instanceof HTMLImageElement) || !target.closest('.knowledge-article-body')) return
+  event.preventDefault()
+  openImageViewer(target)
+}
+
+function openImageViewer(image) {
+  const src = image.currentSrc || image.getAttribute('src') || ''
+  if (!src) return
+  mobileCatalogOpen.value = false
+  imageViewerSrc.value = src
+  imageViewerAlt.value = (image.getAttribute('alt') || '').trim()
+  imageViewerSourceWidth.value = Math.round(image.getBoundingClientRect().width)
+  imageViewerOpen.value = true
+}
+
+function closeImageViewer() {
+  imageViewerOpen.value = false
+}
+
 function closeMobileCatalog() {
   mobileCatalogOpen.value = false
 }
@@ -245,6 +284,7 @@ watch(
   () => route.params.slug,
   (slug) => {
     mobileCatalogOpen.value = false
+    closeImageViewer()
     if (!overview.value) return
     if (slug) loadArticle(String(slug))
     else if (overview.value.defaultArticleSlug) {
@@ -253,8 +293,8 @@ watch(
   },
 )
 
-watch(mobileCatalogOpen, (open) => {
-  document.body.style.overflow = open ? 'hidden' : ''
+watch([mobileCatalogOpen, imageViewerOpen], ([catalogOpen, viewerOpen]) => {
+  document.body.style.overflow = catalogOpen || viewerOpen ? 'hidden' : ''
 })
 
 onMounted(() => {
@@ -424,6 +464,7 @@ onBeforeUnmount(() => {
                 v-if="article.contentMarkdown"
                 class="knowledge-article-body"
                 @click="handleContentClick"
+                @keydown="handleContentKeydown"
                 v-html="rendered.html"
               ></div>
               <p v-else class="empty-article">这篇文章暂时没有正文内容。</p>
@@ -502,6 +543,13 @@ onBeforeUnmount(() => {
         </div>
       </Transition>
     </Teleport>
+
+    <ImageLightbox
+      v-model:open="imageViewerOpen"
+      :src="imageViewerSrc"
+      :alt="imageViewerAlt"
+      :source-width="imageViewerSourceWidth"
+    />
   </div>
 </template>
 
@@ -1017,6 +1065,18 @@ onBeforeUnmount(() => {
   margin: 17px auto;
   border-radius: 12px;
   box-shadow: 0 5px 20px rgba(24, 51, 42, 0.07);
+  cursor: zoom-in;
+  transition: box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.knowledge-article-body :deep(img:hover) {
+  box-shadow: 0 9px 30px rgba(24, 51, 42, 0.14);
+  filter: brightness(1.02);
+}
+
+.knowledge-article-body :deep(img:focus-visible) {
+  outline: 2px solid var(--green);
+  outline-offset: 4px;
 }
 
 .knowledge-article-body :deep(hr) {
