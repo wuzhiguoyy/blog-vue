@@ -337,7 +337,7 @@ export default {
     const apiOrigin = String(env.API_ORIGIN || DEFAULT_API_ORIGIN).replace(/\/$/, '')
     try {
       // IndexNow 要求验证文件位于站点根目录，按协议文件名动态转发，key 不写入仓库。
-      const indexNowKeyFile = url.pathname.match(/^\/([A-Za-z0-9-]{8,128})\.txt$/)
+      const indexNowKeyFile = url.pathname.match(/^\/([a-f0-9]{32})\.txt$/)
       if (indexNowKeyFile && (request.method === 'GET' || request.method === 'HEAD')) {
         const keyUrl = new URL(`/api/client/indexnow/key/${indexNowKeyFile[1]}.txt`, apiOrigin)
         return await proxyToBackend(request, apiOrigin, keyUrl)
