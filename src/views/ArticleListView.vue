@@ -11,7 +11,6 @@ const route = useRoute()
 const router = useRouter()
 
 const categories = ref([])
-const tags = ref([])
 const result = ref({ records: [], total: '0', page: '1', pageSize: '9', totalPages: '0' })
 const loading = ref(true)
 const error = ref('')
@@ -20,7 +19,6 @@ const keywordInput = ref('')
 const filters = reactive({
   keyword: '',
   categorySlug: '',
-  tagSlug: '',
   sort: 'latest',
 })
 
@@ -33,39 +31,26 @@ function findName(list, slug) {
 
 function applyListSeo() {
   const categoryName = findName(categories.value, filters.categorySlug)
-  const tagName = findName(tags.value, filters.tagSlug)
   const page = Math.max(1, Number(route.query.page) || 1)
   const isKeywordSearch = Boolean(filters.keyword)
   let noindex = false
   let titleCore = '全部文章'
-  let description = '浏览吴哥博客的全部原创文章，按分类、标签或关键词查找 AI 视频、AI 工具、本地部署、编程开发、技术实践与个人成长内容。'
+  let description = '浏览吴哥博客的全部原创文章，按分类或关键词查找 AI 视频、AI 工具、本地部署、编程开发、技术实践与个人成长内容。'
 
   if (isKeywordSearch) {
     noindex = true
     titleCore = `搜索“${filters.keyword}”`
     description = `在吴哥博客搜索与“${filters.keyword}”相关的文章，查看标题、摘要和分类匹配的原创内容，快速找到需要的信息。`
-  } else if (filters.categorySlug || filters.tagSlug) {
-    const scopeParts = []
-    const descriptionParts = []
-    if (filters.categorySlug) {
-      const name = categoryName || filters.categorySlug
-      scopeParts.push(`${name}分类`)
-      descriptionParts.push(`“${name}”分类`)
-    }
-    if (filters.tagSlug) {
-      const name = tagName || filters.tagSlug
-      scopeParts.push(`#${name} 标签`)
-      descriptionParts.push(`“#${name}”标签`)
-    }
-    titleCore = `${scopeParts.join(' · ')}文章`
-    description = `浏览吴哥博客${descriptionParts.join('和')}下的全部原创文章，按发布时间整理，内容涵盖 AI 工具、本地部署、编程开发、技术实践与个人成长。`
+  } else if (filters.categorySlug) {
+    const name = categoryName || filters.categorySlug
+    titleCore = `${name}分类文章`
+    description = `浏览吴哥博客“${name}”分类下的全部原创文章，按发布时间整理，内容涵盖 AI 工具、本地部署、编程开发、技术实践与个人成长。`
   }
   const unknownCategory = filters.categorySlug && categories.value.length && !categoryName
-  const unknownTag = filters.tagSlug && tags.value.length && !tagName
-  if (unknownCategory || unknownTag) {
+  if (unknownCategory) {
     noindex = true
-    titleCore = '未找到匹配的分类或标签'
-    description = '你访问的分类或标签不存在，返回吴哥博客文章列表，继续浏览 AI 工具、本地部署、编程开发与个人成长相关内容。'
+    titleCore = '未找到匹配的分类'
+    description = '你访问的分类不存在，返回吴哥博客文章列表，继续浏览 AI 工具、本地部署、编程开发与个人成长相关内容。'
   }
 
   if (filters.sort === 'popular') {
@@ -81,7 +66,6 @@ function applyListSeo() {
   if (!isKeywordSearch) {
     const params = []
     if (filters.categorySlug) params.push(`categorySlug=${encodeURIComponent(filters.categorySlug)}`)
-    if (filters.tagSlug) params.push(`tagSlug=${encodeURIComponent(filters.tagSlug)}`)
     if (filters.sort === 'popular') params.push('sort=popular')
     if (page > 1) params.push(`page=${page}`)
     if (params.length) path += `?${params.join('&')}`
@@ -98,7 +82,6 @@ function readQuery() {
   const query = route.query
   filters.keyword = typeof query.keyword === 'string' ? query.keyword : ''
   filters.categorySlug = typeof query.categorySlug === 'string' ? query.categorySlug : ''
-  filters.tagSlug = typeof query.tagSlug === 'string' ? query.tagSlug : ''
   filters.sort = query.sort === 'popular' ? 'popular' : 'latest'
   keywordInput.value = filters.keyword
 }
@@ -123,7 +106,6 @@ async function loadArticles() {
       pageSize: '9',
       keyword: filters.keyword || undefined,
       categorySlug: filters.categorySlug || undefined,
-      tagSlug: filters.tagSlug || undefined,
       sort: filters.sort,
     })
   } catch (err) {
@@ -136,9 +118,7 @@ async function loadArticles() {
 
 async function loadOptions() {
   try {
-    const [categoryList, tagList] = await Promise.all([contentApi.categories(), contentApi.tags()])
-    categories.value = categoryList || []
-    tags.value = tagList || []
+    categories.value = (await contentApi.categories()) || []
   } catch (err) {
     // 筛选选项加载失败不阻断文章列表本身。
   } finally {
@@ -162,10 +142,6 @@ function clearKeyword() {
 
 function setCategory(slug) {
   updateQuery({ categorySlug: slug || undefined, page: '1' })
-}
-
-function setTag(event) {
-  updateQuery({ tagSlug: event.target.value || undefined, page: '1' })
 }
 
 function setSort(sort) {
@@ -226,16 +202,8 @@ onMounted(loadOptions)
             {{ category.name }} <small>{{ category.articleCount }}</small>
           </button>
         </div>
-      </div>
-
-      <div class="filter-row filter-row-last">
-        <span class="filter-label">标签</span>
-        <select class="select tag-select" :value="filters.tagSlug" aria-label="按标签筛选" @change="setTag">
-          <option value="">全部标签</option>
-          <option v-for="tag in tags" :key="tag.id" :value="tag.slug"># {{ tag.name }}（{{ tag.articleCount }}）</option>
-        </select>
         <button
-          v-if="filters.keyword || filters.categorySlug || filters.tagSlug || filters.sort !== 'latest'"
+          v-if="filters.keyword || filters.categorySlug || filters.sort !== 'latest'"
           type="button"
           class="btn btn-ghost btn-sm reset-btn"
           @click="clearFilters"
@@ -249,7 +217,6 @@ onMounted(loadOptions)
       <span>共找到 <strong>{{ result.total }}</strong> 篇文章</span>
       <span v-if="filters.keyword">关键词： “{{ filters.keyword }}”</span>
       <span v-else-if="filters.categorySlug">分类： {{ filters.categorySlug }}</span>
-      <span v-if="filters.tagSlug">标签： #{{ filters.tagSlug }}</span>
     </div>
 
     <div v-if="loading" class="grid-3 article-grid">
@@ -369,16 +336,6 @@ onMounted(loadOptions)
 .chip small {
   font-size: 9px;
   opacity: 0.55;
-}
-.filter-row-last {
-  padding-top: 12px;
-}
-.tag-select {
-  width: auto;
-  min-width: 185px;
-  padding: 7px 12px;
-  font-size: 12px;
-  border-radius: 999px;
 }
 .reset-btn {
   margin-left: auto;

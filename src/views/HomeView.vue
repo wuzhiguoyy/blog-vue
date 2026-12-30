@@ -116,21 +116,6 @@ onMounted(load)
             </ol>
           </section>
 
-          <section v-if="data.tags?.length" class="aside-card">
-            <div class="aside-head">
-              <h2>标签</h2>
-              <RouterLink to="/tags" aria-label="全部标签"><ArrowRight :size="15" /></RouterLink>
-            </div>
-            <div class="aside-tags">
-              <RouterLink
-                v-for="tag in data.tags"
-                :key="tag.id"
-                :to="{ path: '/articles', query: { tagSlug: tag.slug } }"
-              >
-                #{{ tag.name }}
-              </RouterLink>
-            </div>
-          </section>
         </aside>
       </div>
     </div>
@@ -337,22 +322,6 @@ onMounted(load)
   margin-top: 4px;
   color: var(--muted);
   font-size: 10px;
-}
-.aside-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-.aside-tags a {
-  padding: 4px 9px;
-  border-radius: 6px;
-  background: #f4f6f7;
-  color: var(--ink-soft);
-  font-size: 12px;
-}
-.aside-tags a:hover {
-  background: rgba(30, 77, 69, 0.08);
-  color: var(--green);
 }
 @media (max-width: 1000px) {
   .home-layout {

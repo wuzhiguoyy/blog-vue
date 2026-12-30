@@ -18,7 +18,7 @@ const routes = [
     meta: {
       title: '全部文章 - 吴哥博客 | AI 工具、编程开发与个人成长',
       description:
-        '浏览吴哥博客的全部原创文章，按分类、标签或关键词查找 AI 视频、AI 工具、本地部署、编程开发、技术实践与个人成长内容。',
+        '浏览吴哥博客的全部原创文章，按分类或关键词查找 AI 视频、AI 工具、本地部署、编程开发、技术实践与个人成长内容。',
     },
   },
   {
@@ -28,7 +28,7 @@ const routes = [
     meta: {
       title: '文章详情 - 吴哥博客 | AI 工具、本地部署与编程教程',
       description:
-        '阅读吴哥博客的原创文章，内容涵盖 AI 视频、AI 工具、本地部署、编程开发、技术实践与个人成长。文章按发布时间展示，配有清晰标题、摘要和标签，帮助你高效获取可复用的实践经验与工具教程。',
+        '阅读吴哥博客的原创文章，内容涵盖 AI 视频、AI 工具、本地部署、编程开发、技术实践与个人成长。文章按发布时间展示，配有清晰标题和摘要，帮助你高效获取可复用的实践经验与工具教程。',
       type: 'article',
     },
   },
@@ -36,7 +36,6 @@ const routes = [
     path: '/categories',
     name: 'categories',
     component: () => import('./views/TaxonomyView.vue'),
-    props: { kind: 'categories' },
     meta: {
       title: '全部分类 - 吴哥博客 | 按主题浏览原创文章',
       description:
@@ -44,14 +43,33 @@ const routes = [
     },
   },
   {
-    path: '/tags',
-    name: 'tags',
-    component: () => import('./views/TaxonomyView.vue'),
-    props: { kind: 'tags' },
+    path: '/ai-tools',
+    name: 'ai-tools',
+    component: () => import('./views/AiToolsView.vue'),
     meta: {
-      title: '全部标签 - 吴哥博客 | 按话题发现文章',
+      title: 'AI工具 - 吴哥博客 | 实用 AI 工具导航',
       description:
-        '按标签发现吴哥博客的文章，从 AI 工具、本地部署、编程开发、技术实践到个人成长，快速找到感兴趣的话题。所有文章按主题归集，适合按兴趣连续阅读，也方便查找同一话题下的教程、实测与经验分享。',
+        '按对话写作、图像创作、视频生成、编程开发、音乐语音和本地部署分类整理的 AI 工具导航，快速找到适合的 AI 工具官网。',
+    },
+  },
+  {
+    path: '/ai-knowledge',
+    name: 'ai-knowledge',
+    component: () => import('./views/AiKnowledgeView.vue'),
+    meta: {
+      title: 'AI知识库 - 吴哥博客 | 从入门到进阶的 AI 学习地图',
+      description:
+        '从大模型基础概念、提示词、RAG、Agent 到本地部署，整理一份可持续更新的 AI 知识地图，帮助建立完整的人工智能知识框架。',
+    },
+  },
+  {
+    path: '/ai-prompts',
+    name: 'ai-prompts',
+    component: () => import('./views/AiPromptsView.vue'),
+    meta: {
+      title: 'AI提示词 - 吴哥博客 | 可直接复制的 Prompt 模板',
+      description:
+        '精选写作、总结、代码审查、图像生成、视频分镜、学习计划等场景的 AI 提示词模板，复制后替换方括号内容即可使用。',
     },
   },
   {

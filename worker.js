@@ -3,7 +3,15 @@ const DEFAULT_API_ORIGIN = 'https://nebu.nat100.top'
 const SITEMAP_PAGE_SIZE = 50
 const SITEMAP_URLS_PER_FILE = 1000
 const SITEMAP_PAGES_PER_FILE = Math.ceil(SITEMAP_URLS_PER_FILE / SITEMAP_PAGE_SIZE)
-const STATIC_SITEMAP_PAGES = ['/', '/articles', '/categories', '/tags', '/membership']
+const STATIC_SITEMAP_PAGES = [
+  { path: '/', priority: '1.0' },
+  { path: '/articles', priority: '0.9' },
+  { path: '/categories', priority: '0.7' },
+  { path: '/ai-tools', priority: '0.8' },
+  { path: '/ai-knowledge', priority: '0.8' },
+  { path: '/ai-prompts', priority: '0.8' },
+  { path: '/membership', priority: '0.6' },
+]
 
 function bytesToBase64Url(bytes) {
   let binary = ''
@@ -144,11 +152,11 @@ async function buildSitemapPart(apiOrigin, partNumber) {
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
   ]
   if (partNumber === 1) {
-    for (let i = 0; i < STATIC_SITEMAP_PAGES.length; i += 1) {
+    for (const page of STATIC_SITEMAP_PAGES) {
       lines.push('  <url>')
-      lines.push(`    <loc>${escapeXml(SITE_URL + STATIC_SITEMAP_PAGES[i])}</loc>`)
+      lines.push(`    <loc>${escapeXml(SITE_URL + page.path)}</loc>`)
       lines.push('    <changefreq>weekly</changefreq>')
-      lines.push(`    <priority>${i === 0 ? '1.0' : i === 1 ? '0.9' : i === 4 ? '0.6' : '0.7'}</priority>`)
+      lines.push(`    <priority>${page.priority}</priority>`)
       lines.push('  </url>')
     }
   }

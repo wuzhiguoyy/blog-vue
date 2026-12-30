@@ -15,7 +15,9 @@ import { ArrowUpRight } from 'lucide-vue-next'
       <div class="footer-links">
         <RouterLink to="/articles">文章</RouterLink>
         <RouterLink to="/categories">分类</RouterLink>
-        <RouterLink to="/tags">标签</RouterLink>
+        <RouterLink to="/ai-tools">AI工具</RouterLink>
+        <RouterLink to="/ai-knowledge">AI知识库</RouterLink>
+        <RouterLink to="/ai-prompts">AI提示词</RouterLink>
         <RouterLink to="/membership">会员</RouterLink>
         <RouterLink to="/consultations">一对一咨询 <ArrowUpRight :size="13" /></RouterLink>
       </div>

@@ -255,16 +255,6 @@ onMounted(load)
         <SitePromo />
 
         <footer class="detail-footer">
-          <div class="detail-tags">
-            <RouterLink
-              v-for="tag in detail.tags"
-              :key="tag.id"
-              :to="{ path: '/articles', query: { tagSlug: tag.slug } }"
-              class="chip"
-            >
-              # {{ tag.name }}
-            </RouterLink>
-          </div>
           <div class="detail-actions">
             <span v-if="bookmarkNotice" class="bookmark-note">{{ bookmarkNotice }}</span>
             <span v-if="bookmarkError" class="bookmark-note error">{{ bookmarkError }}</span>
@@ -704,14 +694,9 @@ onMounted(load)
   border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 15px;
   flex-wrap: wrap;
-}
-.detail-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 .detail-actions {
   display: flex;

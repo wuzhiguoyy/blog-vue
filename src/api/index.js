@@ -7,7 +7,6 @@ function pathParam(value) {
 export const contentApi = {
   home: () => http.get('/home'),
   categories: () => http.get('/categories'),
-  tags: () => http.get('/tags'),
   articles: (params) => http.get('/articles', { params }),
   article: (slug) => http.get(`/articles/${pathParam(slug)}`),
   comments: (articleId, params) => http.get(`/articles/${pathParam(articleId)}/comments`, { params }),

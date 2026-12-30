@@ -13,7 +13,9 @@ const links = [
   { to: '/', label: '首页' },
   { to: '/articles', label: '文章' },
   { to: '/categories', label: '分类' },
-  { to: '/tags', label: '标签' },
+  { to: '/ai-tools', label: 'AI工具' },
+  { to: '/ai-knowledge', label: 'AI知识库' },
+  { to: '/ai-prompts', label: 'AI提示词' },
   { to: '/membership', label: '会员' },
   { to: '/consultations', label: '咨询' },
 ]
