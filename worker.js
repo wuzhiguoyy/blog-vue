@@ -166,6 +166,19 @@ function sitemapResponse(xml) {
   })
 }
 
+async function cachedSitemapResponse(request, ctx, buildXml) {
+  const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null
+  if (cache) {
+    const cached = await cache.match(request)
+    if (cached) return cached
+  }
+  const xml = await buildXml()
+  if (xml === null) return new Response('Not Found', { status: 404 })
+  const response = sitemapResponse(xml)
+  if (cache && ctx?.waitUntil) ctx.waitUntil(cache.put(request, response.clone()))
+  return response
+}
+
 async function buildSitemapIndex(apiOrigin) {
   const context = await createEncryptionContext(apiOrigin)
   const [firstPage, toolsFirstPage, promptsFirstPage, knowledge] = await Promise.all([
@@ -207,8 +220,9 @@ async function buildSitemapPart(apiOrigin, partNumber) {
   const endPage = Math.min(totalPages, startPage + SITEMAP_PAGES_PER_FILE - 1)
   const articles = []
   if (Array.isArray(firstPage.records)) articlePush(articles, firstPage.records)
-  for (let page = startPage + 1; page <= endPage; page += 1) {
-    const pageData = await fetchArticlePage(apiOrigin, context, page)
+  const remainingPages = Array.from({ length: Math.max(0, endPage - startPage) }, (_, i) => startPage + 1 + i)
+  const remainingPagesData = await Promise.all(remainingPages.map((page) => fetchArticlePage(apiOrigin, context, page)))
+  for (const pageData of remainingPagesData) {
     if (Array.isArray(pageData.records)) articlePush(articles, pageData.records)
   }
   const lines = [
@@ -252,8 +266,9 @@ async function buildAiListSitemapPart(apiOrigin, group, partNumber) {
   const endPage = Math.min(totalPages, startPage + SITEMAP_PAGES_PER_FILE - 1)
   const records = []
   if (Array.isArray(firstPage.records)) articlePush(records, firstPage.records)
-  for (let page = startPage + 1; page <= endPage; page += 1) {
-    const pageData = await fetchAiListPage(apiOrigin, context, group, page)
+  const remainingPages = Array.from({ length: Math.max(0, endPage - startPage) }, (_, i) => startPage + 1 + i)
+  const remainingPagesData = await Promise.all(remainingPages.map((page) => fetchAiListPage(apiOrigin, context, group, page)))
+  for (const pageData of remainingPagesData) {
     if (Array.isArray(pageData.records)) articlePush(records, pageData.records)
   }
   const lines = [
@@ -317,7 +332,7 @@ function proxyToBackend(request, apiOrigin, url) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url)
     const apiOrigin = String(env.API_ORIGIN || DEFAULT_API_ORIGIN).replace(/\/$/, '')
     try {
@@ -328,7 +343,7 @@ export default {
         return await proxyToBackend(request, apiOrigin, keyUrl)
       }
       if (url.pathname === '/sitemap.xml') {
-        return sitemapResponse(await buildSitemapIndex(apiOrigin))
+        return cachedSitemapResponse(request, ctx, () => buildSitemapIndex(apiOrigin))
       }
       const sitemapPartMatch = url.pathname.match(/^\/sitemap(\d+)\.xml$/)
       if (sitemapPartMatch) {
@@ -336,19 +351,15 @@ export default {
         if (!Number.isSafeInteger(partNumber) || partNumber < 1) {
           return new Response('Not Found', { status: 404 })
         }
-        const xml = await buildSitemapPart(apiOrigin, partNumber)
-        if (xml === null) return new Response('Not Found', { status: 404 })
-        return sitemapResponse(xml)
+        return cachedSitemapResponse(request, ctx, () => buildSitemapPart(apiOrigin, partNumber))
       }
       const aiSitemapMatch = url.pathname.match(/^\/sitemap-(ai-prompts|ai-tools|ai-knowledge)-(\d+)\.xml$/)
       if (aiSitemapMatch) {
         const group = aiSitemapMatch[1]
         const partNumber = Number(aiSitemapMatch[2])
-        const xml = group === 'ai-knowledge'
-          ? await buildKnowledgeSitemapPart(apiOrigin, partNumber)
-          : await buildAiListSitemapPart(apiOrigin, group, partNumber)
-        if (xml === null) return new Response('Not Found', { status: 404 })
-        return sitemapResponse(xml)
+        return cachedSitemapResponse(request, ctx, () => group === 'ai-knowledge'
+          ? buildKnowledgeSitemapPart(apiOrigin, partNumber)
+          : buildAiListSitemapPart(apiOrigin, group, partNumber))
       }
       if (url.pathname.startsWith('/api/')) {
         return await proxyToBackend(request, apiOrigin, url)
