@@ -722,6 +722,7 @@ onMounted(loadMeta)
 .ai-category-panel {
   position: sticky;
   top: 96px;
+  min-width: 0;
   max-height: calc(100vh - 112px);
   padding: 19px 13px 14px;
   overflow: auto;
@@ -1102,6 +1103,8 @@ onMounted(loadMeta)
     font-size: 18px;
   }
   .category-nav {
+    width: 100%;
+    max-width: 100%;
     flex-direction: row;
     gap: 7px;
     padding: 1px 1px 5px;

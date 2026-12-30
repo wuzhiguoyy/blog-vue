@@ -636,7 +636,7 @@ onMounted(load)
   font-weight: 700;
 }
 
-.ai-tool-markdown :deep(p > strong:first-child:not(:only-child)) {
+.ai-tool-markdown :deep(p > strong:first-child) {
   display: block;
   margin: 10px 0 2px;
   color: #1f4a3d;
