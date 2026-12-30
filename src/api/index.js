@@ -12,6 +12,12 @@ export const contentApi = {
   comments: (articleId, params) => http.get(`/articles/${pathParam(articleId)}/comments`, { params }),
 }
 
+export const aiToolApi = {
+  categories: () => http.get('/ai-tools/categories'),
+  list: (params) => http.get('/ai-tools', { params }),
+  detail: (slug) => http.get(`/ai-tools/${pathParam(slug)}`),
+}
+
 export const authApi = {
   register: (payload) => http.post('/auth/register', payload),
   login: (payload) => http.post('/auth/login', payload),

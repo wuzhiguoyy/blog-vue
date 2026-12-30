@@ -47,9 +47,19 @@ const routes = [
     name: 'ai-tools',
     component: () => import('./views/AiToolsView.vue'),
     meta: {
-      title: 'AI工具 - 吴哥博客 | 实用 AI 工具导航',
+      title: 'AI工具库 - 吴哥博客 | 发现好用的 AI 工具',
       description:
-        '按对话写作、图像创作、视频生成、编程开发、音乐语音和本地部署分类整理的 AI 工具导航，快速找到适合的 AI 工具官网。',
+        '浏览吴哥博客 AI 工具库，按 AI 写作、AI 图像、AI 视频、AI 办公、AI 开发等场景发现实用工具，提供简介、分类与官网入口。',
+    },
+  },
+  {
+    path: '/ai-tools/:slug',
+    name: 'ai-tool-detail',
+    component: () => import('./views/AiToolDetailView.vue'),
+    meta: {
+      title: 'AI工具详情 - 吴哥博客 | 实用 AI 工具导航',
+      description:
+        '查看 AI 工具的用途介绍、所属分类和官网入口，在吴哥博客 AI 工具库发现更多实用工具。',
     },
   },
   {
