@@ -345,6 +345,14 @@ export default {
       if (url.pathname === '/sitemap.xml') {
         return cachedSitemapResponse(request, ctx, () => buildSitemapIndex(apiOrigin))
       }
+      // Cloudflare 静态资产默认将 .html 308 到无后缀地址；头条搜索验证要求原路径直接返回验证文件。
+      if (url.pathname === '/ByteDanceVerify.html' && (request.method === 'GET' || request.method === 'HEAD')) {
+        const assetRequest = new Request(new URL('/ByteDanceVerify', url.origin).toString(), {
+          method: request.method,
+          headers: request.headers,
+        })
+        return await env.ASSETS.fetch(assetRequest)
+      }
       const sitemapPartMatch = url.pathname.match(/^\/sitemap(\d+)\.xml$/)
       if (sitemapPartMatch) {
         const partNumber = Number(sitemapPartMatch[1])
