@@ -31,6 +31,7 @@ const sort = ref('featured')
 const type = ref('')
 const modelId = ref('')
 const categoryId = ref('')
+const brokenCovers = ref(new Set())
 
 const hasMore = computed(() => result.value.records.length < Number(result.value.total || 0))
 const hasFilters = computed(() => Boolean(keyword.value || sort.value !== 'featured' || type.value || modelId.value || categoryId.value))
@@ -162,6 +163,12 @@ function typeLabel(value) {
 function modelSummary(item) {
   if (!item.models?.length) return ''
   return item.models.length > 2 ? `${item.models.slice(0, 2).join(' / ')} +${item.models.length - 2}` : item.models.join(' / ')
+}
+
+function markCoverBroken(id) {
+  const next = new Set(brokenCovers.value)
+  next.add(id)
+  brokenCovers.value = next
 }
 
 function shortDate(value) {
@@ -333,7 +340,13 @@ onMounted(() => {
             :aria-label="`${typeLabel(item.promptType)}：${item.title}`"
           >
             <div class="painting-media">
-              <img :src="item.coverUrl" :alt="item.title" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+              <img v-if="item.coverUrl && !brokenCovers.has(item.id)" :src="item.coverUrl" :alt="item.title" loading="lazy" decoding="async" referrerpolicy="no-referrer" @error="markCoverBroken(item.id)" />
+              <div v-else class="media-fallback" aria-hidden="true">
+                <Sparkles :size="25" />
+                <span>{{ typeLabel(item.promptType) }}</span>
+                <strong>{{ item.title.slice(0, 12) }}</strong>
+                <small>IMAGE UNAVAILABLE</small>
+              </div>
               <span class="type-badge" :class="item.promptType === 'TEMPLATE' ? 'template' : 'case'">{{ typeLabel(item.promptType) }}</span>
               <span v-if="item.isNew" class="new-badge">NEW</span>
             </div>
@@ -433,6 +446,11 @@ onMounted(() => {
 .painting-media { position: relative; min-height: 100px; overflow: hidden; background: #e9f0ec; }
 .painting-media img { display: block; width: 100%; height: auto; transition: transform 0.5s ease; }
 .painting-card:hover .painting-media img { transform: scale(1.025); }
+.media-fallback { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 230px; padding: 24px 16px; background: linear-gradient(145deg, #d6e8dd 0%, #eef2df 58%, #eed8bd 100%); color: #3b6957; text-align: center; }
+.media-fallback svg { color: #477c67; opacity: 0.8; }
+.media-fallback span { padding: 2px 8px; border: 1px solid rgba(55, 108, 87, 0.25); border-radius: 999px; font-size: 9px; letter-spacing: 0.08em; }
+.media-fallback strong { max-width: 100%; font-family: var(--serif); font-size: 16px; font-weight: 650; line-height: 1.55; }
+.media-fallback small { color: rgba(57, 102, 85, 0.52); font-size: 8px; letter-spacing: 0.12em; }
 .type-badge, .new-badge { position: absolute; top: 10px; display: inline-flex; align-items: center; height: 23px; padding: 0 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700; line-height: 1; backdrop-filter: blur(6px); }
 .type-badge { left: 10px; }
 .type-badge.case { background: rgba(255, 254, 248, 0.92); color: #38584c; box-shadow: 0 2px 8px rgba(18, 40, 30, 0.08); }

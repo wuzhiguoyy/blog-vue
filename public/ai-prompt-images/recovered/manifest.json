@@ -1,0 +1,113 @@
+{
+  "source": "Reference painting detail page Next.js image cache",
+  "recovered": [
+    {
+      "localUrl": "/ai-prompt-images/recovered/22173_1.webp",
+      "originalUrl": "https://pic.code-nav.cn/prompt-media/23/22173_1.webp",
+      "cachedWidth": 384,
+      "bytes": 124054
+    },
+    {
+      "localUrl": "/ai-prompt-images/recovered/22388_1.webp",
+      "originalUrl": "https://pic.code-nav.cn/prompt-media/23/22388_1.webp",
+      "cachedWidth": 640,
+      "bytes": 64816
+    },
+    {
+      "localUrl": "/ai-prompt-images/recovered/22632_1.webp",
+      "originalUrl": "https://pic.code-nav.cn/prompt-media/23/22632_1.webp",
+      "cachedWidth": 640,
+      "bytes": 56684
+    },
+    {
+      "localUrl": "/ai-prompt-images/recovered/22904_1.webp",
+      "originalUrl": "https://pic.code-nav.cn/prompt-media/23/22904_1.webp",
+      "cachedWidth": 640,
+      "bytes": 128070
+    },
+    {
+      "localUrl": "/ai-prompt-images/recovered/23113_1.webp",
+      "originalUrl": "https://pic.code-nav.cn/prompt-media/23/23113_1.webp",
+      "cachedWidth": 640,
+      "bytes": 158122
+    },
+    {
+      "localUrl": "/ai-prompt-images/recovered/23152_1.webp",
+      "originalUrl": "https://pic.code-nav.cn/prompt-media/23/23152_1.webp",
+      "cachedWidth": 3840,
+      "bytes": 156040
+    },
+    {
+      "localUrl": "/ai-prompt-images/recovered/23241_1.webp",
+      "originalUrl": "https://pic.code-nav.cn/prompt-media/23/23241_1.webp",
+      "cachedWidth": 640,
+      "bytes": 135312
+    },
+    {
+      "localUrl": "/ai-prompt-images/recovered/23365_1.webp",
+      "originalUrl": "https://pic.code-nav.cn/prompt-media/23/23365_1.webp",
+      "cachedWidth": 640,
+      "bytes": 64660
+    },
+    {
+      "localUrl": "/ai-prompt-images/recovered/23470_1.webp",
+      "originalUrl": "https://pic.code-nav.cn/prompt-media/23/23470_1.webp",
+      "cachedWidth": 640,
+      "bytes": 213064
+    },
+    {
+      "localUrl": "/ai-prompt-images/recovered/23501_1.webp",
+      "originalUrl": "https://pic.code-nav.cn/prompt-media/23/23501_1.webp",
+      "cachedWidth": 384,
+      "bytes": 42794
+    },
+    {
+      "localUrl": "/ai-prompt-images/recovered/24092_1.webp",
+      "originalUrl": "https://pic.code-nav.cn/prompt-media/23/24092_1.webp",
+      "cachedWidth": 828,
+      "bytes": 145978
+    }
+  ],
+  "unavailable": [
+    {
+      "originalUrl": "https://pic.code-nav.cn/prompt-media/23/22939_1.webp",
+      "id": "2119520893733519361",
+      "slug": "p-2119520893733519361",
+      "title": "巨型机甲与飞行员写真",
+      "coverUrl": "https://pic.code-nav.cn/prompt-media/23/22939_1.webp",
+      "type": "CASE"
+    },
+    {
+      "originalUrl": "https://pic.code-nav.cn/prompt-media/23/23171_1.webp",
+      "id": "2119522491897561090",
+      "slug": "p-2119522491897561090",
+      "title": "韩系高定人像写真",
+      "coverUrl": "https://pic.code-nav.cn/prompt-media/23/23171_1.webp",
+      "type": "CASE"
+    },
+    {
+      "originalUrl": "https://pic.code-nav.cn/prompt-media/23/23261_1.webp",
+      "id": "2119523044283203586",
+      "slug": "p-2119523044283203586",
+      "title": "扁平几何风人像海报",
+      "coverUrl": "https://pic.code-nav.cn/prompt-media/23/23261_1.webp",
+      "type": "CASE"
+    },
+    {
+      "originalUrl": "https://pic.code-nav.cn/prompt-media/23/23383_1.webp",
+      "id": "2119523992577589250",
+      "slug": "p-2119523992577589250",
+      "title": "超级英雄流星城景",
+      "coverUrl": "https://pic.code-nav.cn/prompt-media/23/23383_1.webp",
+      "type": "CASE"
+    },
+    {
+      "originalUrl": "https://pic.code-nav.cn/prompt-media/23/23650_1.webp",
+      "id": "2119525342812127234",
+      "slug": "p-2119525342812127234",
+      "title": "赛博朋克商人肖像",
+      "coverUrl": "https://pic.code-nav.cn/prompt-media/23/23650_1.webp",
+      "type": "CASE"
+    }
+  ]
+}

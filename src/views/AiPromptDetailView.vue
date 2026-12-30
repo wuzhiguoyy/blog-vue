@@ -33,6 +33,7 @@ const generatorOpen = ref(false)
 const generatorValues = ref({})
 const generatedPrompt = ref('')
 const generatedCopied = ref(false)
+const brokenImageUrls = ref(new Set())
 let copyTimer
 let generatedTimer
 
@@ -47,13 +48,14 @@ const displayedPrompt = computed(() => {
   if (!item) return ''
   return showTranslated.value && item.promptTranslated ? item.promptTranslated : item.promptOriginal
 })
-const images = computed(() => {
+const rawImages = computed(() => {
   const item = detail.value
   if (!item) return []
   if (item.images?.length) return item.images
   if (item.coverUrl) return [{ url: item.coverUrl, width: 0, height: 0, sourceType: 'cover', sortOrder: 0 }]
   return []
 })
+const images = computed(() => rawImages.value.filter((image) => !brokenImageUrls.value.has(image.url)))
 const activeImage = computed(() => images.value[activeImageIndex.value] || images.value[0] || null)
 const hasVariables = computed(() => isTemplate.value && detail.value?.variables?.length > 0)
 const genModeText = computed(() => {
@@ -81,6 +83,7 @@ function resetTransient() {
   generatorValues.value = {}
   showTranslated.value = false
   activeImageIndex.value = 0
+  brokenImageUrls.value = new Set()
   lightboxOpen.value = false
 }
 
@@ -131,8 +134,7 @@ async function copyText(text, type) {
   if (!text) return
   copyError.value = ''
   try {
-    if (!navigator.clipboard?.writeText) throw new Error('当前浏览器不支持自动复制')
-    await navigator.clipboard.writeText(text)
+    await writeClipboard(text)
     if (type === 'generated') {
       generatedCopied.value = true
       clearTimeout(generatedTimer)
@@ -145,6 +147,36 @@ async function copyText(text, type) {
   } catch (err) {
     copyError.value = err.message || '复制失败，请手动选中提示词复制'
   }
+}
+
+async function writeClipboard(text) {
+  let clipError
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return
+    }
+  } catch (err) {
+    clipError = err
+  }
+  // 非聚焦页面、旧浏览器或权限受限时，回退到临时文本域复制。
+  const area = document.createElement('textarea')
+  area.value = text
+  area.setAttribute('readonly', '')
+  area.style.position = 'fixed'
+  area.style.left = '-9999px'
+  area.style.top = '0'
+  area.style.opacity = '0'
+  document.body.appendChild(area)
+  area.focus()
+  area.select()
+  let copiedOk = false
+  try {
+    copiedOk = document.execCommand('copy')
+  } finally {
+    area.remove()
+  }
+  if (!copiedOk) throw clipError || new Error('复制失败，请手动选中提示词复制')
 }
 
 function openImage(image, event) {
@@ -180,6 +212,14 @@ function generatePrompt() {
 function selectImage(index) {
   activeImageIndex.value = index
   copied.value = false
+}
+
+function markImageBroken(image) {
+  if (!image?.url) return
+  const next = new Set(brokenImageUrls.value)
+  next.add(image.url)
+  brokenImageUrls.value = next
+  activeImageIndex.value = 0
 }
 
 watch(
@@ -240,9 +280,14 @@ onBeforeUnmount(() => {
               <strong>{{ isTemplate ? '模板效果示例' : '案例图片' }}</strong>
             </div>
             <button v-if="activeImage" type="button" class="main-image" :aria-label="`放大查看：${detail.title}`" @click="openImage(activeImage, $event)">
-              <img :src="activeImage.url" :alt="detail.title" decoding="async" referrerpolicy="no-referrer" />
+              <img :src="activeImage.url" :alt="detail.title" decoding="async" referrerpolicy="no-referrer" @error="markImageBroken(activeImage)" />
               <span class="image-zoom-tip"><Sparkles :size="13" /> 点击图片可放大查看</span>
             </button>
+            <div v-else class="main-image-placeholder">
+              <Sparkles :size="28" />
+              <strong>图片暂不可用</strong>
+              <span>源站图片已失效，提示词内容仍可正常使用</span>
+            </div>
             <div v-if="images.length > 1" class="thumb-strip" aria-label="更多图片">
               <button
                 v-for="(image, index) in images"
@@ -254,7 +299,7 @@ onBeforeUnmount(() => {
                 :aria-pressed="index === activeImageIndex"
                 @click="selectImage(index)"
               >
-                <img :src="image.url" :alt="`${detail.title} 第 ${index + 1} 张图`" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+                <img :src="image.url" :alt="`${detail.title} 第 ${index + 1} 张图`" loading="lazy" decoding="async" referrerpolicy="no-referrer" @error="markImageBroken(image)" />
               </button>
             </div>
           </section>
@@ -428,6 +473,10 @@ onBeforeUnmount(() => {
 .main-image { position: relative; display: block; width: 100%; padding: 0; overflow: hidden; border: 0; border-radius: 17px; background: #edf2ed; cursor: zoom-in; }
 .main-image img { display: block; width: 100%; height: auto; max-height: 690px; object-fit: contain; transition: transform 0.35s ease; }
 .main-image:hover img { transform: scale(1.015); }
+.main-image-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 430px; padding: 32px; border-radius: 17px; background: linear-gradient(145deg, #d9e9df, #f0f1df 56%, #eed8bd); color: #396552; text-align: center; }
+.main-image-placeholder svg { opacity: 0.76; }
+.main-image-placeholder strong { font-family: var(--serif); font-size: 25px; }
+.main-image-placeholder span { color: #7d9788; font-size: 11px; }
 .image-zoom-tip { position: absolute; right: 11px; bottom: 11px; display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 999px; background: rgba(9, 33, 27, 0.7); color: #f5f4e9; font-size: 10px; pointer-events: none; backdrop-filter: blur(6px); }
 .thumb-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .thumb-button { width: 61px; height: 61px; padding: 2px; overflow: hidden; border: 2px solid transparent; border-radius: 9px; background: #edf2ed; cursor: pointer; opacity: 0.68; transition: opacity 0.16s ease, border-color 0.16s ease; }
