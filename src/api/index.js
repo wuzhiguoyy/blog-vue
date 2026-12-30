@@ -23,6 +23,12 @@ export const aiKnowledgeApi = {
   article: (slug) => http.get(`/ai-knowledge/articles/${pathParam(slug)}`),
 }
 
+export const aiPaintingApi = {
+  meta: () => http.get('/ai-paintings/meta'),
+  list: (params) => http.get('/ai-paintings', { params }),
+  detail: (slug) => http.get(`/ai-paintings/${pathParam(slug)}`),
+}
+
 export const authApi = {
   register: (payload) => http.post('/auth/register', payload),
   login: (payload) => http.post('/auth/login', payload),

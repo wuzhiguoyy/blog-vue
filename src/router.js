@@ -77,9 +77,18 @@ const routes = [
     name: 'ai-prompts',
     component: () => import('./views/AiPromptsView.vue'),
     meta: {
-      title: 'AI提示词 - 吴哥博客 | 可直接复制的 Prompt 模板',
+      title: 'AI绘画提示词大全 - 模板与案例 | 吴哥博客',
       description:
-        '精选写作、总结、代码审查、图像生成、视频分镜、学习计划等场景的 AI 提示词模板，复制后替换方括号内容即可使用。',
+        '精选 AI 绘图提示词模板和案例，覆盖人像写真、产品海报、奇幻场景、角色设计、平面设计等场景，支持模板变量生成与一键复制。',
+    },
+  },
+  {
+    path: '/ai-prompts/:slug',
+    name: 'ai-prompt-detail',
+    component: () => import('./views/AiPromptDetailView.vue'),
+    meta: {
+      title: 'AI绘画提示词详情 - 吴哥博客',
+      description: '查看 AI 绘画提示词原文、中文译文、适用模型和案例图片，支持一键复制并用于 AI 绘图工具。',
     },
   },
   {
