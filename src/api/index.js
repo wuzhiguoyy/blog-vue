@@ -18,6 +18,11 @@ export const aiToolApi = {
   detail: (slug) => http.get(`/ai-tools/${pathParam(slug)}`),
 }
 
+export const aiKnowledgeApi = {
+  overview: () => http.get('/ai-knowledge'),
+  article: (slug) => http.get(`/ai-knowledge/articles/${pathParam(slug)}`),
+}
+
 export const authApi = {
   register: (payload) => http.post('/auth/register', payload),
   login: (payload) => http.post('/auth/login', payload),

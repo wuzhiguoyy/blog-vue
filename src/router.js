@@ -63,13 +63,13 @@ const routes = [
     },
   },
   {
-    path: '/ai-knowledge',
+    path: '/ai-knowledge/:slug?',
     name: 'ai-knowledge',
     component: () => import('./views/AiKnowledgeView.vue'),
     meta: {
       title: 'AI知识库 - 吴哥博客 | 从入门到进阶的 AI 学习地图',
       description:
-        '从大模型基础概念、提示词、RAG、Agent 到本地部署，整理一份可持续更新的 AI 知识地图，帮助建立完整的人工智能知识框架。',
+        '浏览吴哥博客 AI 知识库：按模块、章节整理的 AI 工具、AI 编程、应用场景与学习资源，从入门到进阶，持续更新。',
     },
   },
   {
