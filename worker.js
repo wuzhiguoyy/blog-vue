@@ -97,6 +97,59 @@ async function fetchArticlePage(apiOrigin, context, page) {
   return decryptEnvelope(body.data, context.aesKey)
 }
 
+const AI_LIST_SITEMAPS = {
+  'ai-tools': {
+    apiPath: '/api/client/ai-tools',
+    urlPrefix: '/ai-tools/',
+    priority: '0.7',
+    extraQuery: '',
+    lastModified: (record) => record.updatedAt || record.publishedAt,
+  },
+  'ai-prompts': {
+    apiPath: '/api/client/ai-paintings',
+    urlPrefix: '/ai-prompts/',
+    priority: '0.7',
+    extraQuery: '&sort=latest',
+    lastModified: (record) => record.sourceUpdatedAt || record.publishedAt,
+  },
+}
+
+async function fetchClientData(apiOrigin, context, path) {
+  const response = await fetch(`${apiOrigin}${path}`, {
+    headers: { ...context.headers, Accept: 'application/json' },
+  })
+  const body = await response.json()
+  if (body.code !== 200 || !body.data?.encrypted) {
+    throw new Error('公开列表接口返回异常')
+  }
+  return decryptEnvelope(body.data, context.aesKey)
+}
+
+function fetchAiListPage(apiOrigin, context, group, page) {
+  const config = AI_LIST_SITEMAPS[group]
+  return fetchClientData(
+    apiOrigin,
+    context,
+    `${config.apiPath}?page=${page}&pageSize=${SITEMAP_PAGE_SIZE}${config.extraQuery}`,
+  )
+}
+
+function collectKnowledgeSlugs(data) {
+  const slugs = []
+  const seen = new Set()
+  const stack = Array.isArray(data?.catalog) ? [...data.catalog] : []
+  while (stack.length) {
+    const node = stack.pop()
+    if (!node) continue
+    if (node.articleSlug && !seen.has(node.articleSlug)) {
+      seen.add(node.articleSlug)
+      slugs.push(node.articleSlug)
+    }
+    if (Array.isArray(node.children)) stack.push(...node.children)
+  }
+  return slugs
+}
+
 function articlePush(target, records) {
   for (let i = 0; i < records.length; i += 1) {
     target.push(records[i])
@@ -115,18 +168,29 @@ function sitemapResponse(xml) {
 
 async function buildSitemapIndex(apiOrigin) {
   const context = await createEncryptionContext(apiOrigin)
-  const firstPage = await fetchArticlePage(apiOrigin, context, 1)
-  const total = Math.max(0, Number(firstPage.total) || 0)
-  const partCount = Math.max(1, Math.ceil(total / SITEMAP_URLS_PER_FILE))
+  const [firstPage, toolsFirstPage, promptsFirstPage, knowledge] = await Promise.all([
+    fetchArticlePage(apiOrigin, context, 1),
+    fetchAiListPage(apiOrigin, context, 'ai-tools', 1),
+    fetchAiListPage(apiOrigin, context, 'ai-prompts', 1),
+    fetchClientData(apiOrigin, context, '/api/client/ai-knowledge'),
+  ])
+  const articleParts = Math.max(1, Math.ceil((Number(firstPage.total) || 0) / SITEMAP_URLS_PER_FILE))
+  const toolParts = Math.max(1, Math.ceil((Number(toolsFirstPage.total) || 0) / SITEMAP_URLS_PER_FILE))
+  const promptParts = Math.max(1, Math.ceil((Number(promptsFirstPage.total) || 0) / SITEMAP_URLS_PER_FILE))
+  const knowledgeParts = Math.max(1, Math.ceil(collectKnowledgeSlugs(knowledge).length / SITEMAP_URLS_PER_FILE))
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
   ]
-  for (let part = 1; part <= partCount; part += 1) {
+  const appendSitemap = (url) => {
     lines.push('  <sitemap>')
-    lines.push(`    <loc>${escapeXml(`${SITE_URL}/sitemap${part}.xml`)}</loc>`)
+    lines.push(`    <loc>${escapeXml(url)}</loc>`)
     lines.push('  </sitemap>')
   }
+  for (let part = 1; part <= articleParts; part += 1) appendSitemap(`${SITE_URL}/sitemap${part}.xml`)
+  for (let part = 1; part <= promptParts; part += 1) appendSitemap(`${SITE_URL}/sitemap-ai-prompts-${part}.xml`)
+  for (let part = 1; part <= toolParts; part += 1) appendSitemap(`${SITE_URL}/sitemap-ai-tools-${part}.xml`)
+  for (let part = 1; part <= knowledgeParts; part += 1) appendSitemap(`${SITE_URL}/sitemap-ai-knowledge-${part}.xml`)
   lines.push('</sitemapindex>')
   lines.push('')
   return lines.join('\n')
@@ -176,6 +240,65 @@ async function buildSitemapPart(apiOrigin, partNumber) {
   return lines.join('\n')
 }
 
+async function buildAiListSitemapPart(apiOrigin, group, partNumber) {
+  const config = AI_LIST_SITEMAPS[group]
+  const context = await createEncryptionContext(apiOrigin)
+  const startPage = (partNumber - 1) * SITEMAP_PAGES_PER_FILE + 1
+  const firstPage = await fetchAiListPage(apiOrigin, context, group, startPage)
+  const total = Math.max(0, Number(firstPage.total) || 0)
+  const partCount = Math.max(1, Math.ceil(total / SITEMAP_URLS_PER_FILE))
+  if (!Number.isSafeInteger(partNumber) || partNumber < 1 || partNumber > partCount) return null
+  const totalPages = Math.max(1, Number(firstPage.totalPages) || Math.ceil(total / SITEMAP_PAGE_SIZE))
+  const endPage = Math.min(totalPages, startPage + SITEMAP_PAGES_PER_FILE - 1)
+  const records = []
+  if (Array.isArray(firstPage.records)) articlePush(records, firstPage.records)
+  for (let page = startPage + 1; page <= endPage; page += 1) {
+    const pageData = await fetchAiListPage(apiOrigin, context, group, page)
+    if (Array.isArray(pageData.records)) articlePush(records, pageData.records)
+  }
+  const lines = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ]
+  for (const record of records) {
+    if (!record.slug) continue
+    lines.push('  <url>')
+    lines.push(`    <loc>${escapeXml(`${SITE_URL}${config.urlPrefix}${record.slug}`)}</loc>`)
+    const lastmod = toW3cTime(config.lastModified(record))
+    if (lastmod) lines.push(`    <lastmod>${lastmod}</lastmod>`)
+    lines.push('    <changefreq>weekly</changefreq>')
+    lines.push(`    <priority>${config.priority}</priority>`)
+    lines.push('  </url>')
+  }
+  lines.push('</urlset>')
+  lines.push('')
+  return lines.join('\n')
+}
+
+async function buildKnowledgeSitemapPart(apiOrigin, partNumber) {
+  const context = await createEncryptionContext(apiOrigin)
+  const knowledge = await fetchClientData(apiOrigin, context, '/api/client/ai-knowledge')
+  const slugs = collectKnowledgeSlugs(knowledge)
+  const partCount = Math.max(1, Math.ceil(slugs.length / SITEMAP_URLS_PER_FILE))
+  if (!Number.isSafeInteger(partNumber) || partNumber < 1 || partNumber > partCount) return null
+  const start = (partNumber - 1) * SITEMAP_URLS_PER_FILE
+  const pageSlugs = slugs.slice(start, start + SITEMAP_URLS_PER_FILE)
+  const lines = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ]
+  for (const slug of pageSlugs) {
+    lines.push('  <url>')
+    lines.push(`    <loc>${escapeXml(`${SITE_URL}/ai-knowledge/${slug}`)}</loc>`)
+    lines.push('    <changefreq>weekly</changefreq>')
+    lines.push('    <priority>0.7</priority>')
+    lines.push('  </url>')
+  }
+  lines.push('</urlset>')
+  lines.push('')
+  return lines.join('\n')
+}
+
 function proxyToBackend(request, apiOrigin, url) {
   const target = new URL(url.pathname + url.search, apiOrigin)
   const headers = new Headers(request.headers)
@@ -214,6 +337,16 @@ export default {
           return new Response('Not Found', { status: 404 })
         }
         const xml = await buildSitemapPart(apiOrigin, partNumber)
+        if (xml === null) return new Response('Not Found', { status: 404 })
+        return sitemapResponse(xml)
+      }
+      const aiSitemapMatch = url.pathname.match(/^\/sitemap-(ai-prompts|ai-tools|ai-knowledge)-(\d+)\.xml$/)
+      if (aiSitemapMatch) {
+        const group = aiSitemapMatch[1]
+        const partNumber = Number(aiSitemapMatch[2])
+        const xml = group === 'ai-knowledge'
+          ? await buildKnowledgeSitemapPart(apiOrigin, partNumber)
+          : await buildAiListSitemapPart(apiOrigin, group, partNumber)
         if (xml === null) return new Response('Not Found', { status: 404 })
         return sitemapResponse(xml)
       }
